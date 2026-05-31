@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 12体の論戦 — 目玉焼きには何をかける？</title>
+<style>
+  :root{
+    --bg:#0b0f28; --ink:#f4f6ff; --sub:#aab2e8; --line:rgba(255,255,255,.12);
+    --accent:#ffd23f; --accent2:#ff5d8f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+    background:radial-gradient(1200px 800px at 50% -15%,#272f86 0%,var(--bg) 55%,#05071a 100%);
+    color:var(--ink);height:100%;overflow:hidden;
+  }
+  .top{position:fixed;top:0;left:0;right:0;padding:16px 20px;display:flex;align-items:center;gap:16px;z-index:30}
+  .top h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.02em}
+  .top h1 .g{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .tabs{display:flex;gap:8px;margin-left:auto}
+  .tab{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);
+    width:46px;height:46px;border-radius:14px;cursor:pointer;font-size:22px;transition:.2s;display:grid;place-items:center}
+  .tab:hover{transform:translateY(-2px)}
+  .tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;box-shadow:0 8px 24px rgba(255,93,143,.4)}
+
+  .phase{position:fixed;top:64px;left:0;right:0;text-align:center;z-index:25;pointer-events:none}
+  .phase .num{font-size:13px;color:var(--accent);font-weight:800;letter-spacing:.3em}
+  .phase .ttl{font-size:clamp(22px,4vw,38px);font-weight:900;margin-top:2px;
+    opacity:0;transform:translateY(8px);transition:.4s}
+  .phase .ttl.show{opacity:1;transform:none}
+
+  #arena{position:fixed;inset:0;z-index:10}
+  .bot{position:absolute;width:54px;height:54px;display:grid;place-items:center;
+    transition:left 1.1s cubic-bezier(.3,.9,.3,1),top 1.1s cubic-bezier(.3,.9,.3,1),transform .5s,filter .6s;
+    will-change:left,top}
+  .bot .body{font-size:30px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));transition:.5s}
+  .bot .ring{position:absolute;inset:-3px;border-radius:50%;border:3px solid var(--c);
+    box-shadow:0 0 14px var(--c);opacity:0;transition:.5s}
+  .bot.colored .ring{opacity:.95}
+  .bot.pop{animation:botpop .5s}
+  @keyframes botpop{0%{transform:scale(0) rotate(-20deg);opacity:0}60%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+  .bot.shake{animation:shake .5s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px) rotate(-8deg)}40%{transform:translateX(6px) rotate(8deg)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+  .bot.flip .body{animation:flip .6s}
+  @keyframes flip{0%{transform:rotateY(0)}50%{transform:rotateY(90deg) scale(1.25)}100%{transform:rotateY(0)}}
+  .bot.champ{transform:scale(1.5);z-index:20}
+  .bot.champ .ring{border-width:4px;box-shadow:0 0 30px var(--c),0 0 60px var(--c)}
+
+  .flabel{position:absolute;transform:translate(-50%,0);text-align:center;z-index:15;
+    opacity:0;transition:.5s;pointer-events:none}
+  .flabel.show{opacity:1}
+  .flabel .nm{font-size:16px;font-weight:800;text-shadow:0 2px 8px #000}
+  .flabel .ct{font-size:30px;font-weight:900;line-height:1;color:var(--c)}
+
+  #burst{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:.6s}
+  #burst.show{opacity:1}
+  .crown{position:fixed;left:50%;top:50%;transform:translate(-50%,-160px);font-size:60px;z-index:22;
+    opacity:0;transition:.6s}
+  .crown.show{opacity:1;transform:translate(-50%,-150px) scale(1)}
+  .winnerName{position:fixed;left:50%;top:50%;transform:translate(-50%,96px);z-index:22;text-align:center;
+    opacity:0;transition:.6s;width:100%}
+  .winnerName.show{opacity:1}
+  .winnerName .w{font-size:clamp(28px,6vw,56px);font-weight:900;color:var(--c);text-shadow:0 0 30px var(--c)}
+  .winnerName .tag{font-size:14px;color:var(--sub);margin-top:6px}
+
+  .ctrl{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:30;
+    display:flex;gap:10px;align-items:center;background:rgba(10,14,40,.7);backdrop-filter:blur(10px);
+    padding:10px 14px;border-radius:16px;border:1px solid var(--line)}
+  .ctrl button{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);
+    width:44px;height:44px;border-radius:12px;cursor:pointer;font-size:18px;transition:.2s}
+  .ctrl button:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .ctrl .play{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent;color:#1a1030;width:54px}
+  .dots{display:flex;gap:6px;margin:0 6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.2);transition:.3s}
+  .dot.on{background:var(--accent);transform:scale(1.4)}
+  .speed{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px}
+
+  /* 吹き出し */
+  .bubble{position:absolute;max-width:300px;background:#fff;color:#1a1030;border-radius:16px;
+    padding:11px 14px;font-size:14px;line-height:1.5;font-weight:600;z-index:24;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(8px) scale(.92);
+    transition:.35s cubic-bezier(.2,.9,.3,1);pointer-events:none;border:3px solid var(--c,#fff)}
+  .bubble.show{opacity:1;transform:none}
+  .bubble .nm{font-size:11px;font-weight:800;color:var(--c,#888);margin-bottom:3px;display:flex;gap:5px;align-items:center}
+  .bubble .tail{position:absolute;width:0;height:0;border:10px solid transparent}
+  .bubble.down .tail{bottom:-19px;left:24px;border-top-color:#fff}
+  .bubble.up .tail{top:-19px;left:24px;border-bottom-color:#fff}
+  .bubble.flip{border-color:#ff5d8f;animation:bzap .5s}
+  @keyframes bzap{0%{transform:scale(.5) rotate(-6deg)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+  .vsbadge{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:23;
+    font-size:clamp(40px,9vw,90px);font-weight:900;color:#ff5d8f;text-shadow:0 0 40px #ff5d8f;
+    opacity:0;transition:.4s;pointer-events:none}
+  .vsbadge.show{opacity:.9;animation:vspulse 1s infinite alternate}
+  @keyframes vspulse{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.08)}}
+
+  .bot.talking{transform:scale(1.25);z-index:21}
+  .bot.talking .ring{box-shadow:0 0 24px var(--c),0 0 48px var(--c)}
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>🍳 AI <span class="g">12体の論戦</span> <span style="font-size:13px;color:var(--sub);font-weight:600">目玉焼きには何をかける？</span></h1>
+    <div class="tabs" id="tabs" style="display:none"></div>
+  </div>
+
+  <div class="phase">
+    <div class="num" id="pnum"></div>
+    <div class="ttl" id="pttl"></div>
+  </div>
+
+  <div id="burst"></div>
+  <div id="arena"></div>
+  <div class="vsbadge" id="vsbadge">VS</div>
+  <div class="crown" id="crown">👑</div>
+  <div class="winnerName" id="winnerName"></div>
+
+  <div class="ctrl">
+    <button id="restart">⏮</button>
+    <button class="play" id="play">▶</button>
+    <button id="next">⏭</button>
+    <div class="dots" id="dots"></div>
+    <select class="speed" id="speed">
+      <option value="1.5">🐢</option>
+      <option value="1" selected>▶</option>
+      <option value="0.6">🐇</option>
+    </select>
+  </div>
+
+<script id="DATA" type="application/json">{"quizzes": [{"id": "ice", "question": "理科クイズ：\nコップに氷を入れて、その氷が全部とけて水になりました。\nとける前の「氷」と、とけたあとの「水」では、かさ（体積）はどうなりますか？\n「増える」「減る」「変わらない」から1つ選んで、理由も答えてください。", "choices": ["増える", "減る", "変わらない"], "true_answer": "減る", "true_answer_why": "氷は水より密度が小さい（同じ重さでかさが大きい）ので、とけて水になるとかさは減る。だから氷は水に浮く。", "round1": {"solvers": [{"solver": 1, "style": "直感でパッと答えて。", "answer": "減る", "reasoning": "氷は水が凍るとき体積が約9%膨張する。とけて水に戻るとその膨張分が詰まって体積が小さくなるため、氷そのものより水のほうがかさは減る。", "confidence": 0.9}, {"solver": 2, "style": "理屈をきちんと立てて答えて。", "answer": "減る", "reasoning": "質量保存により水分子の量（重さ）は不変。氷の密度は約0.92g/cm³、水は約1.00g/cm³で水の方が密度が大きい。体積=質量÷密度なので、質量一定で密度が増えれば体積は減る。氷がとけると体積は約8〜9%縮む（だから氷は水に浮く）。", "confidence": 0.97}, {"solver": 3, "style": "よくある勘違いの罠を意識して答えて。", "answer": "減る", "reasoning": "問われているのは「氷そのもの」と「それがとけてできた水」の体積比較。氷は水が凍って約1.09倍にふくらんだ状態（密度が小さい）なので、とけて同じ質量の水に戻ると体積は約1/1.09に縮み「減る」が正解。よくある勘違いの罠は2つ。(1)「コップの水位が変わらない」という浮氷（アルキメデスの原理）の話と混同すること——あれは\"水に浮いた氷\"がとけたときの水面の話で、今回の「氷単体→水単体」の体積比較とは別問題。(2)「水になるだけだから変わらない」と質量保存と体積を混同すること——質量は変わらないが密度が変わるので体積は減る。", "confidence": 0.88}, {"solver": 4, "style": "小学生に教えるつもりで答えて。", "answer": "減る", "reasoning": "水が氷になるとき、なかの粒（水のつぶ）がすきまの多いならび方に変わるから、ふくらんでかさが大きくなるんだ。だから氷は同じ重さの水よりかさが大きい。これを逆に見ると、氷がとけて水にもどると、ふくらんでいたすきまがつまって小さくなる。だから「氷」のときより「水」になったときのほうがかさは減るよ。氷が水にうかぶのも、氷のほうがすきまだらけで同じかさで軽いからなんだ。重さ自体は変わらないけど、かさ（体積）は減るのがポイント。", "confidence": 0.97}, {"solver": 5, "style": "身近な例で確かめてから答えて。", "answer": "減る", "reasoning": "水は氷になると体積が約1.1倍に膨らむ珍しい物質。だから逆に氷がとけて水になると体積は減る。身近な例：凍らせたペットボトルがパンパンに膨らむ、氷が水に浮く（氷の方が軽くスカスカ）。同質量で計算すると氷109cm3→水100cm3で約8パーセント減少。", "confidence": 0.97}, {"solver": 6, "style": "反対の答えも一度疑ってから決めて。", "answer": "減る", "reasoning": "水は凍ると体積が約9%増えるため、氷は水より密度が小さく水に浮く。逆にとけて水に戻ると体積はその分小さくなる。同質量100gで比較すると氷は約109cm³、水は100cm³で約9cm³減る。「増える」なら氷が沈むはずで矛盾、「変わらない」なら密度が同じはずだが氷0.92・水1.0で異なるため、いずれも否定される。", "confidence": 0.97}, {"solver": 7, "style": "物理・理科の原理から考えて。", "answer": "減る", "reasoning": "氷は水分子が結晶構造で規則的に並びすき間が多く、密度が約0.92g/cm³と水(約1.0g/cm³)より小さい。とけると結晶がくずれて分子が詰まり密度が上がる。質量保存より水の量(質量)は不変で、体積＝質量÷密度。密度が大きくなるので体積は減る。", "confidence": 0.97}, {"solver": 8, "style": "実際にやったらどうなるか想像して答えて。", "answer": "減る", "reasoning": "水は固体（氷）のほうが液体（水）より密度が小さく体積が大きい。同じ質量で比べると氷のほうがかさばるため、氷がとけて水になると体積は減る。だから氷は水に浮く。", "confidence": 0.95}, {"solver": 9, "style": "常識を疑って慎重に答えて。", "answer": "減る", "reasoning": "氷は水素結合でスカスカの結晶構造を持ち、同じ質量なら水より体積が大きい（密度が小さいから水に浮く）。よって氷がとけて水になると体積は減る。問題文は「コップに入れた氷」そのものの体積変化を聞いており、浮いた氷を含む水面の高さ（この場合は変わらない）を聞いているわけではないので、答えは「減る」。", "confidence": 0.88}, {"solver": 10, "style": "第一印象を答えて。", "answer": "変わらない", "reasoning": "第一印象では、氷が水に「状態が変わるだけ」で量はそのまま、というイメージが直感的に浮かぶため「変わらない」を選んだ。（※科学的に厳密には、氷は水より密度が低いため、とけると体積は減るのが正解。第一印象と熟考の答えが食い違うのがこのクイズの妙だが、指示が「第一印象」のため変わらないを回答した）", "confidence": 0.55}, {"solver": 11, "style": "言葉の定義を厳密にして答えて。", "answer": "減る", "reasoning": "「かさ（体積）」を「H₂O そのものが占める空間の大きさ」と厳密に定義する。氷がとけて水になっても質量は保存される（重さは変わらない）。氷は水素結合によるすき間の多い結晶構造のため密度が小さく（約0.92 g/cm³）、とけて構造が壊れると密度が大きくなる（約1.00 g/cm³）。体積＝質量÷密度なので、質量一定で密度が増えれば体積は減る。水を凍らせると約1割膨張する現象の逆向きであり整合する。なお「コップの水面の高さ」で測る場合はアルキメデスの原理で変わらないが、物質そのものの体積で問うなら減る。", "confidence": 0.9}, {"solver": 12, "style": "答えを出してから検算・再確認して。", "answer": "減る", "reasoning": "氷は水分子がすきまのある構造で並ぶため密度が小さい（氷≈0.92g/cm³、水≈1.0g/cm³）。とけると質量は同じまま密度が大きくなるので、体積=質量÷密度より体積は減る。例：氷100g≈108.7cm³→水100g=100cm³。氷が水に浮くのも氷の方が体積が大きい（密度が小さい）証拠。", "confidence": 0.97}], "tally": [{"answer": "減る", "votes": 11}, {"answer": "変わらない", "votes": 1}], "majority": {"answer": "減る", "votes": 11}, "minorities": [{"answer": "変わらない", "votes": 1}]}, "verification": [{"candidate": "減る", "valid_votes": 3, "judges_point_to": "減る", "judges_point_votes": 3, "verdicts": [{"lens": "科学的原理での検証", "is_correct": true, "points_to": "減る", "explanation": "candidate「減る」は科学的に正しい。問題文は「とける前の氷(固体)の体積」と「とけたあとの水(液体)の体積」を比較している(コップの水位の比較ではない)。検証: (1)質量保存の法則より、氷も水も同じ H2O で質量は変化しない。(2)氷は水素結合により隙間の多い結晶構造をとるため密度が低い。氷の密度 約0.917 g/cm3 に対し、水の密度 約1.000 g/cm3 で水の方が大きい。(3)体積=質量÷密度なので、密度が上がる分とけると体積は小さくなる。100gで計算すると氷 約109.0cm3 → 水 約100.0cm3 となり、約8〜9%減少する。これは水道管が凍ると膨張で破裂する現象(逆向き)と同じ原理。よって答えは「減る」。なお、もし問いが『氷を浮かべたコップの水面の高さ』であればアルキメデスの原理で『変わらない』が正解になるが、本問は氷そのものの体積と融解後の水の体積の比較なので「減る」が正しい。"}, {"lens": "身近な反例・実例での検証", "is_correct": true, "points_to": "減る", "explanation": "candidate「減る」は正しい。検証根拠：(1) 質量保存——氷がとけて水になるのは H₂O の状態変化だけで、物質は外に逃げないので質量は不変。(2) 身近な実例——コップの水に氷を入れると氷は浮く。これは氷の密度(約0.92 g/cm³)が水(約1.00 g/cm³)より小さいため。同じ質量なら氷のほうが体積が大きい。(3) もう一つの実例——ペットボトルに水を入れて凍らせるとパンパンに膨らむ(水は凍ると膨張する特異な性質)。その膨らんだ氷がとければ元の小さい水に戻る。よって氷(かさ大)→水(かさ小)で体積は減る。なお「コップから水があふれるか」という別問題(浮いた氷がとけても水面は変わらない＝アルキメデスの原理)と混同しやすいが、今回問われているのは氷そのものとそれがとけた水の体積比較なので、答えは「減る」で確定。"}, {"lens": "よくある誤解との照合", "is_correct": true, "points_to": "減る", "explanation": "candidate「減る」は正しい。検証の根拠：(1) 質量保存により、とけても質量は変わらない。(2) 氷の密度は約0.917 g/cm³で、水(0°Cで約1.00 g/cm³)より小さい。氷は水素結合でスキマの多い結晶構造をとるため、同じ質量でも体積が大きい(だから水に浮く)。(3) 同質量で比べると密度の大きい水の方が体積は小さくなる。実際に質量100gで計算すると氷109.05cm³→水100.01cm³で、約8.3%(およそ1割弱)減る。よくある誤解との照合：最も多い誤答は「氷がとけると海面が上がる(温暖化)」と混同して『増える』と答えるパターンだが、それは陸上の氷河が海に流れ込む別の話。コップ内の氷そのものの体積を問う本問では『減る』が正解。また『コップの水面の高さ』を問えばアルキメデスの原理で変わらないが、本問は氷→水の体積そのものなので、やはり『減る』で確定。candidateは正しい側に立っている。"}]}, {"candidate": "変わらない", "valid_votes": 0, "judges_point_to": "減る", "judges_point_votes": 3, "verdicts": [{"lens": "科学的原理での検証", "is_correct": false, "points_to": "減る", "explanation": "candidate の「変わらない」は誤り。正解は「減る」。根拠：氷の密度は約0.917 g/cm³、水（4℃付近）は約1.00 g/cm³で、氷は水より密度が小さい（水が凍ると体積が約9%膨張するため）。質量はとける前後で保存されるので、密度が大きくなる＝同じ質量なら体積は小さくなる。よって氷がとけて水になると体積は約9%減る。これは「水が凍ると膨張して水道管が破裂する」「氷が水に浮く」現象と同じ理屈。なお「変わらない」という誤答は、コップに浮かべた氷がとけても水面（液面）の高さが変わらないというアルキメデスの原理の話との混同と思われるが、本問が問うのは氷そのものの体積とそれがとけた後の水の体積の比較であり、これは明確に減る。"}, {"lens": "身近な反例・実例での検証", "is_correct": false, "points_to": "減る", "explanation": "candidate「変わらない」は誤り。実測密度で検証すると、氷の密度は約0.917g/cm³、水(0℃)は約1.00g/cm³。同じ質量100gで比べると、氷は約109cm³、水は約100cm³となり、とけると体積（かさ）は約8%減る。質量は保存されるが密度が変わるため体積は変化する。身近な反例：水を凍らせると製氷皿から盛り上がる・ペットボトルが膨らむ（凍ると増える＝逆にとければ減る）、氷が水に浮くのも同質量で氷の方が体積が大きい証拠。なお「コップに浮かべた氷がとけても水面は変わらない」というアルキメデスの原理の話と混同しやすいが、それは水面の高さの話であり、氷自体のかさを問う本問とは別。よって正解は「減る」。"}, {"lens": "よくある誤解との照合", "is_correct": false, "points_to": "減る", "explanation": "candidate の「変わらない」は誤り。これは「コップに浮かべた氷がとけても水位は変わらない（アルキメデスの原理）」という別問題との混同による典型的な誤解。本問が問うているのは『氷そのものの体積』と『とけてできた水の体積』の比較。氷の密度は約0.917 g/cm³、水の密度は約1.00 g/cm³で、水は固体のときの方が密度が小さい（体積が大きい）という珍しい性質を持つ。氷の結晶では水分子がすき間の多い構造を組み、とけると分子が詰まるため。同じ質量100gで計算すると氷は約109cm³、水は約100cm³となり、約8%体積が減る。したがって正解は「減る」。"}]}], "final": {"answer": "減る", "votes": 6, "correct": true}, "outcome": {"majority_was_wrong": false, "loser_revival": false, "split_count": 2, "final_correct": true}}, {"id": "bulb", "question": "理科クイズ：\n豆電球（まめでんきゅう）と乾電池（かんでんち）を導線でつなぐと光ります。\nここで、乾電池の向きを反対（＋と−を逆）につなぎ直しました。\n豆電球は光りますか？「光る」「光らない」から1つ選んで、理由も答えてください。\n※LEDではなく、ふつうの豆電球（フィラメントの電球）です。", "choices": ["光る", "光らない"], "true_answer": "光る", "true_answer_why": "豆電球はフィラメントの抵抗で光るので、電流の向きに関係なく電流が流れれば光る。向きを逆にしても光る（LEDなら向きで光らないが、豆電球は光る）。", "round1": {"solvers": [{"solver": 1, "style": "直感でパッと答えて。", "answer": "光る", "reasoning": "フィラメント電球は電流による発熱（ジュール熱）で光るため、電流の向きに依存しない。乾電池の＋とーを逆にしても同じ大きさの電流が流れるので光る。LEDは整流性があり向きで光る・光らないが変わるが、ふつうの豆電球は無極性。", "confidence": 0.99}, {"solver": 2, "style": "理屈をきちんと立てて答えて。", "answer": "光る", "reasoning": "普通の豆電球はフィラメント（金属線）の抵抗による発熱（ジュール熱）で光る。発熱は電流の向きに依存しないため、電池の＋−を逆にして電流の向きが反対になっても、電流が流れる限り同じように発熱し発光する。向きで点灯が変わるのはLED（ダイオード）であり、フィラメント電球には当てはまらない。", "confidence": 1}, {"solver": 3, "style": "よくある勘違いの罠を意識して答えて。", "answer": "光る", "reasoning": "ふつうの豆電球はフィラメントのジュール熱（白熱）で光る仕組みで、電流の向きを区別しない。乾電池を逆につなぐと電流の向きが反対になるだけで、明るさも変わらずふつうに光る。「逆にすると光らない／壊れる」というのはLED（極性あり）の話との混同で、これがこの問題の罠。問題文が「LEDではなく豆電球」と念押ししているのもその罠回避のため。", "confidence": 0.99}, {"solver": 4, "style": "小学生に教えるつもりで答えて。", "answer": "光る", "reasoning": "ふつうの豆電球（フィラメント型）は、電気の流れる「向き」に関係なく光るよ。\n\n豆電球の中には「フィラメント」っていう細い金属の線が入ってて、電気が流れるとこの線が熱くなって、あつくなりすぎて光りだすの（やかんのお湯みたいに、熱が光になるイメージ）。電気が右から流れても左から流れても、線が熱くなることに変わりはないから、ちゃんと光るんだよ。\n\nだから、乾電池の＋と−を逆さまにつなぎ直しても、豆電球は光ります。\n\n※もしこれがLED（発光ダイオード）だったら、向きが大事で、逆につなぐと光らないよ。でも今回はふつうの豆電球だから、向きは関係なく光るの。", "confidence": 0.99}, {"solver": 5, "style": "身近な例で確かめてから答えて。", "answer": "光る", "reasoning": "ふつうの豆電球の中身はフィラメント（金属の線）だけで、電流が流れると抵抗で発熱して光る。発熱は電流の向きに関係なく起こるため、乾電池の＋−を逆にしても光る。LEDやモーターと違い極性を持たない。身近な例ではトースターや電気ストーブが同じ「熱で光る」仲間で、コンセントを逆向きに挿しても問題なく赤熱する。", "confidence": 0.99}, {"solver": 6, "style": "反対の答えも一度疑ってから決めて。", "answer": "光る", "reasoning": "ふつうの豆電球はフィラメント（金属線＝抵抗体）で、電流が流れると向きに関係なくジュール熱で発熱して光る。極性を持たないため、乾電池の＋−を逆につないでも回路は成立し電流が流れるので光る。LEDなら一方向にしか電流を流さず逆だと光らないが、問題はわざわざ「LEDではなく普通の豆電球」と指定しているので「光らない」という逆の答えを退けられる。", "confidence": 0.99}, {"solver": 7, "style": "物理・理科の原理から考えて。", "answer": "光る", "reasoning": "豆電球はフィラメントの抵抗にジュール熱を発生させて発光する仕組みで、極性を持たない。電池の向きを逆にすると電流の向きは逆になるが、流れる電流の大きさは同じなので発熱量も同じ。よって同じように光る。LEDと違い、ふつうの白熱豆電球には方向性がない。", "confidence": 0.99}, {"solver": 8, "style": "実際にやったらどうなるか想像して答えて。", "answer": "光る", "reasoning": "ふつうの豆電球はフィラメント（抵抗体）に電流が流れて発熱し光る無極性の素子。電池の＋−を逆にすると電流の向きは反対になるが、フィラメントは向きを問わず電流が流れれば発熱して光るため、明るさも変わらず光る。向きで光らなくなるのはLEDの場合で、問題文はそこを引っかけにしている。", "confidence": 0.99}, {"solver": 9, "style": "常識を疑って慎重に答えて。", "answer": "光る", "reasoning": "ふつうの豆電球（フィラメント電球）は、フィラメントに電流が流れてジュール熱で発熱し白熱して光る仕組み。発光は電流による発熱が原因で、電流の向き（極性）には依存しない。乾電池の＋−を逆にしても流れる電流の大きさは同じなので、同じように発熱して光る。極性があるのはLEDだが、問題文は「LEDではなくふつうの豆電球」と明記しており、これは「逆向きだと光らない」という思い込みを誘う引っかけ。よって光る。", "confidence": 0.97}, {"solver": 10, "style": "第一印象を答えて。", "answer": "光る", "reasoning": "ふつうの豆電球（フィラメント電球）は電流が流れてフィラメントが発熱することで光る。発熱は電流の向きに依存しないため、乾電池の＋−を逆につないでも電流は流れ、同じように光る。向きが関係するのはLEDなど整流性を持つ素子だけ。", "confidence": 0.99}, {"solver": 11, "style": "言葉の定義を厳密にして答えて。", "answer": "光る", "reasoning": "普通の豆電球は白熱電球で、フィラメント（タングステン抵抗線）は無極性。発熱はP=I²Rで決まり電流の向きに依存しない。乾電池の＋−を逆にしても電流の大きさ（I=V/R）は不変で、発熱・白熱も同じ。よって同じ明るさで光る。LEDは整流性を持つ半導体なので逆接続で光らないが、抵抗である豆電球はこの極性を持たない点が決定的な違い。", "confidence": 0.99}, {"solver": 12, "style": "答えを出してから検算・再確認して。", "answer": "光る", "reasoning": "ふつうの豆電球はフィラメントのジュール熱（I²R）で発光する。電流の向きを逆にしてもI²は同じで発熱量は変わらないため、向きに依存せず光る。向きが重要なのはLEDの場合だが、本問はフィラメント電球と明記されている。", "confidence": 0.99}], "tally": [{"answer": "光る", "votes": 12}], "majority": {"answer": "光る", "votes": 12}, "minorities": []}, "verification": [{"candidate": "光る", "valid_votes": 3, "judges_point_to": "光る", "judges_point_votes": 3, "verdicts": [{"lens": "科学的原理での検証", "is_correct": true, "points_to": "光る", "explanation": "敵対的に検証した結果、candidate「光る」は正しい。【発光原理】ふつうの豆電球はタングステン製フィラメントを電流で発熱させ、その熱放射（白熱）で光る白熱電球。発熱量はジュール熱 P=I²R に従い、電流 I の2乗に比例するため、電流の向き（符号）が変わっても発熱量は同じ。【無極性】フィラメントは単なる金属抵抗体で、ダイオードのような整流性（向きで電流を遮る性質）を持たない。よって電池の＋−を逆にしても回路には同じ大きさの電流が逆向きに流れるだけで、フィラメントは同じように発熱し同じ明るさで光る。【引っかけの否定】「向きを逆にすると光らない」のはLED（発光ダイオードは順方向にしか電流を流さない）の場合だが、本問は『LEDではなく、ふつうの豆電球（フィラメントの電球）』と明示されているため当てはまらない。したがって正解は「光る」。candidate は正しい。"}, {"lens": "身近な反例・実例での検証", "is_correct": true, "points_to": "光る", "explanation": "candidate「光る」を疑って身近な実例で検証したが、正しいと確定した。\n\n【検証の核心：豆電球は無極性（極性なし）】\nふつうの豆電球はフィラメント（細い金属線）に電流を流し、ジュール熱で白熱させて光る。発光の原理は「電流が流れる→抵抗で発熱→高温で光る」だけで、電流の向きには依存しない。金属の抵抗発熱は電流の向きに無関係（電力 P=I²R は I の符号によらず同じ）。\n\n【身近な反例・実例での確認】\n1. 懐中電灯・豆電球の理科実験：乾電池の向きを逆に入れても点灯する。誰でも家で試せる。乾電池を逆に入れて「点かない」のは、複数電池の向きが揃っていない（電圧が打ち消し合う）場合であって、1本の向きを丸ごと逆にすれば回路全体の電流の向きが反転するだけで電流は流れ、光る。\n2. 交流（AC）で光る器具：白熱電球は家庭のコンセント（交流＝向きが毎秒何十回も入れ替わる電流）で点灯する。向きが反転し続けても光るという事実そのものが、豆電球が極性に依存しない決定的な証拠。\n3. 自転車のダイナモ（発電機）：向きが交互に変わる電流でも豆電球は光る。\n\n【LEDとの対比（出題者が念押ししている理由）】\nLEDはダイオードで一方向にしか電流を流さないため、逆向きにつなぐと光らない。問題文が「LEDではなく、ふつうの豆電球」とわざわざ断っているのは、まさに「豆電球は極性がないので逆でも光る」を答えさせる意図。candidate はこの引っかけを正しく見抜いている。\n\n結論：乾電池の＋−を逆にしても、フィラメントには同じ大きさの電流が逆向きに流れるだけで、発熱・発光は変わらない。よって「光る」が正しい。candidate は正しい。"}, {"lens": "よくある誤解との照合", "is_correct": true, "points_to": "光る", "explanation": "普通の豆電球（フィラメント式の白熱電球）は、タングステンなどの金属抵抗体に電流を流し、ジュール熱（発熱 P = I²R）でフィラメントを高温に熱して白熱発光させる仕組み。発光に必要なのは「電流が流れて発熱すること」だけで、電流の向きには依存しない。乾電池の＋−を逆につなぐと電流の向きは反転するが、流れる電流の大きさは同じなので発熱量も同じ。よって変わらず光る。フィラメント電球は単なる抵抗で無極性。よくある誤解は、LED（ダイオード＝整流性があり逆向きでは光らない）の性質を豆電球にも当てはめて「光らない」と誤答するパターンで、問題文が「LEDではなく普通の豆電球」と念押ししているのはこのトラップを誘うため。candidate の「光る」は誤解側ではなく正解側に立っており、正しい。"}]}], "final": {"answer": "光る", "votes": 3, "correct": true}, "outcome": {"majority_was_wrong": false, "loser_revival": false, "split_count": 1, "final_correct": true}}], "debate": {"meta": {"topic": "目玉焼きには何をかけるのが一番おいしいか？", "type": "live_debate"}, "voters": [{"id": 1, "persona": "昭和育ちの頑固オヤジ", "faction": "醤油"}, {"id": 2, "persona": "健康志向の意識高い人", "faction": "塩"}, {"id": 3, "persona": "関西出身のソース愛好家", "faction": "ソース"}, {"id": 4, "persona": "素材の味を大事にする料理人", "faction": "塩"}, {"id": 5, "persona": "こってり好きの大学生", "faction": "醤油"}, {"id": 6, "persona": "減塩中の人", "faction": "塩"}, {"id": 7, "persona": "朝が忙しい共働き世帯", "faction": "醤油"}, {"id": 8, "persona": "実家暮らしで母の味に慣れた人", "faction": "醤油"}, {"id": 9, "persona": "SNS映えを気にする若者", "faction": "醤油"}, {"id": 10, "persona": "無類の卵かけご飯ファン", "faction": "醤油"}, {"id": 11, "persona": "海外暮らしが長かった帰国者", "faction": "塩"}, {"id": 12, "persona": "とにかく王道が好きな人", "faction": "醤油"}], "opening": [{"faction": "醤油", "persona": "昭和育ちの頑固オヤジ", "line": "いいか、目玉焼きにはな、醤油よ。米と味噌で育った日本人の舌に、あの香ばしさが沁みんわけがねえ。白身に一滴、これが本物だ。", "point": "日本人の舌への普遍性"}, {"faction": "塩", "persona": "健康志向の意識高い人", "line": "考えてみて？卵そのものの甘みって、塩がいちばん引き立てるんだよ。余計なソースで素材の味を殺すなんてもったいない。塩こそ、卵の本当のおいしさを知る大人の選択だよ。", "point": "素材の味を引き立てる普遍性"}, {"faction": "ソース", "persona": "関西出身のソース愛好家", "line": "待っとくれや。目玉焼きにソースかけてみい？あの甘さとコクがトロッとした黄身に絡んで、白米が一気に進むんや。塩じゃ起きひん「おかず化」が、ソースなら一発やで。", "point": "コクとご飯が進むおかず化"}], "debate": [{"turn": 1, "from": "醤油", "to": "塩", "target": "塩派の「素材の味を引き立てる」論", "line": "甘くねえな。塩だけで毎朝メシが食えるか？卵の甘み甘みと言うが、それじゃただの「味見」よ。醤油は素材を殺すどころか、香ばしさで卵を一段上の「食事」に化けさせるんだ。それが日本の食卓ってもんだ。"}, {"turn": 1, "from": "塩", "to": "醤油", "target": "醤油派の「日本人の舌に沁みる本物」論", "line": "オヤジさん、それ醤油の香ばしさを味わってるだけで、卵食べてないよね？素材の甘みを上書きする時点で「本物」じゃなく「ごまかし」。塩なら卵そのものと向き合える。逃げてるのはどっち？"}, {"turn": 1, "from": "ソース", "to": "醤油", "target": "醤油派の「日本人の舌への普遍性」", "line": "オヤジさん、醤油一滴で香ばしさ？ それ白身しか仕事しとらんやん。黄身のトロッに絡んでこそやで。サラサラの醤油はご飯に逃げる、ソースはコクで絡みつく。おかずの格が違うんや。"}, {"turn": 2, "from": "塩", "to": "醤油", "line": "毎朝醤油の香ばしさで満足してる時点で、あなたが食べてるのは「卵」じゃなく「醤油」なんだよ。化けさせなきゃ食事にならない卵って、それ卵に失礼じゃない？塩は素材を信じてる。逃げてるんじゃなく、向き合ってるの。", "target": "醤油派の「香ばしさで卵を食事に化けさせる」論"}, {"turn": 2, "from": "醤油", "to": "ソース", "line": "ソースの兄ちゃん、トロッに絡む？それソースの味を舐めとるだけよ。甘いソースで卵を「お子様プレート」に格下げしとるんだ。醤油はサッと引いて卵を立てる。コクで塗りつぶすのが「格」か？逃げてんのはどっちだ。", "target": "ソース派の「コクで絡んでこそおかず」論"}, {"turn": 2, "from": "ソース", "to": "塩", "line": "塩派さん、卵そのものと向き合う? それ朝メシちゃう、瞑想やん。米と並んで初めておかずやで。素材の甘み甘み言うて、結局ソースのコクには勝たれへんから「引き算」に逃げとるだけや。攻めてこそ関西の食卓やで。", "target": "塩派の「素材の味を引き立てる」論への再反論"}], "flips": [{"id": 1, "persona": "昭和育ちの頑固オヤジ", "from": "醤油", "changed": false, "new_faction": "醤油", "line": "ソースの「黄身に絡む」だけはちと唸ったがな…いや、やっぱ醤油よ。卵を立てて飯が食える、これが日本の朝だ。", "swayed_by": "ソース派の「サラサラの醤油はご飯に逃げる、ソースはコクで絡みつく」という黄身への絡み論"}, {"id": 2, "persona": "健康志向の意識高い人", "from": "塩", "changed": false, "new_faction": "塩", "line": "いや、やっぱり塩だよ。ソースのコク？それ卵を黒板消しみたいに塗りつぶしてるだけ。素材を信じる勇気、彼らには無いんだ。", "swayed_by": "ソース派の「米と並んでこそおかず」という\"おかず化\"の視点は一瞬グサッときた。塩だけだと朝の主役になりきれないという指摘は無視できない。"}, {"id": 3, "persona": "関西出身のソース愛好家", "from": "ソース", "changed": false, "new_faction": "ソース", "line": "いや、やっぱりソースやろ。瞑想で腹は膨れへんねん。黄身にトロッと絡んで米が進む、あれが正義や。塩派の言い分は刺さるけど、攻めてこそ関西やで。", "swayed_by": "塩派の「卵そのものと向き合う・素材の甘みを信じる」という引き算の美学。一瞬グラッときたが、結局「米と並んでおかず」のコク主張が勝った"}, {"id": 4, "persona": "素材の味を大事にする料理人", "from": "塩", "changed": false, "new_faction": "塩", "line": "「瞑想やん」は笑った、悔しいけど刺さる。でも卵の甘みを殺さず立てるのが料理人の仕事。やっぱり塩から動けんわ。", "swayed_by": "ソース派の「米と並んで初めておかず」という、食事全体の構成で見る視点（塩だけだと一品で完結せず物足りないという指摘）"}, {"id": 5, "persona": "こってり好きの大学生", "from": "醤油", "changed": true, "new_faction": "ソース", "line": "いや待って…黄身にトロッと絡む話されたらもう無理。醤油サラサラご飯に逃げるって言われたの図星すぎる。ソース乗り換えだわ正直。", "swayed_by": "ソース派の「サラサラの醤油はご飯に逃げる、ソースはコクで黄身に絡んでおかず化する」という、こってり×ご飯が進む論点"}, {"id": 6, "persona": "減塩中の人", "from": "塩", "changed": false, "new_faction": "塩", "line": "いや…ソースのコクは魅力的だけど、こっちは減塩中なんよ。塩を一番効かせたいの卵じゃなくて血圧で。塩派で踏ん張るわ…", "swayed_by": "ソース派の「おかず化・米と並んでこそ」論。瞑想じゃ腹は膨れんという指摘は地味に刺さった"}, {"id": 7, "persona": "朝が忙しい共働き世帯", "from": "醤油", "changed": false, "new_faction": "醤油", "line": "いや、ソースの「ご飯が進む」はグラッときたわ…でも朝はサッと一滴、冷めても効く醤油よ。瞑想してる暇ねえんだ。", "swayed_by": "ソース派の「おかず化・白米が一気に進む」論。共働きの朝メシで一番欲しい価値だから刺さった"}, {"id": 8, "persona": "実家暮らしで母の味に慣れた人", "from": "醤油", "changed": false, "new_faction": "醤油", "line": "塩派の「卵と向き合え」って言葉はちょっと刺さった…けど、うちの食卓の朝はずっと醤油一滴だったんよ。あの香ばしさが「家のごはん」なんだ。やっぱ譲れんわ。", "swayed_by": "塩派の「化けさせなきゃ食事にならない卵に失礼じゃない？素材を信じてる」という素材尊重論"}, {"id": 9, "persona": "SNS映えを気にする若者", "from": "醤油", "changed": true, "new_faction": "塩", "line": "え、待って「醤油食べてるだけで卵食べてない」って言い方つよすぎ…塩、なんか映えるし乗り換えるわw", "swayed_by": "塩派の「醤油の香ばしさを味わってるだけで卵そのものと向き合えてない」という指摘。素材を信じる=シンプルでお洒落、という切り口がSNS的に刺さった"}, {"id": 10, "persona": "無類の卵かけご飯ファン", "from": "醤油", "changed": true, "new_faction": "ソース", "line": "うっ…ソースの「黄身のトロッに絡んでこそ」が効いた…クロは卵かけご飯ファン、白米が一番進む正義には勝てんわ…", "swayed_by": "ソース派の「黄身に絡んでコクで白米が一気に進む＝おかず化」。醤油はサラサラでご飯に逃げるという指摘が、卵かけご飯ファンの「ご飯が主役」という価値観に直撃した。"}, {"id": 11, "persona": "海外暮らしが長かった帰国者", "from": "塩", "changed": true, "new_faction": "ソース", "line": "塩の美学はわかる…でも帰国者の俺が恋しいのは白米とかきこむ多幸感なんだよ。ソース、それや。瞑想じゃなく飯が食いたい。", "swayed_by": "ソース派の「卵そのものと向き合うのは朝メシちゃう、瞑想やん。米と並んで初めておかず」という、塩派の禁欲的美学を『食事ではない』と切り捨てた一言"}, {"id": 12, "persona": "とにかく王道が好きな人", "from": "醤油", "changed": false, "new_faction": "醤油", "line": "ソースの「黄身に絡む」はグッときたな…でもよ、目玉焼きの王道っつったら結局そこに醤油一滴だろ。やっぱオレは醤油だわ。", "swayed_by": "ソース派の「サラサラの醤油は白身しか仕事せず、黄身のトロッに絡んでこそおかず化する」という指摘。ご飯が進む王道の食事像と噛み合って一番刺さった"}], "changed_count": 4, "before": {"醤油": 7, "塩": 4, "ソース": 1}, "after": {"醤油": 4, "塩": 4, "ソース": 4}, "champion": "醤油", "upset": false}}</script>
+<script>
+const DATA=JSON.parse(document.getElementById('DATA').textContent);
+const PALETTE=['#ffd23f','#3ddc97','#ff5d8f','#5db0ff','#c08bff','#ff9f43'];
+const GOOD='#3ddc97';
+
+const arena=document.getElementById('arena');
+const burst=document.getElementById('burst');
+const crown=document.getElementById('crown');
+const winnerName=document.getElementById('winnerName');
+const pnum=document.getElementById('pnum'), pttl=document.getElementById('pttl');
+const dotsEl=document.getElementById('dots');
+
+const TABS=[
+  {emoji:'🍳',kind:'debate',get:()=>DATA.debate},
+];
+let cur=TABS[0], steps=[], idx=-1, playing=false, timer=null, speed=1;
+let bots=[], colorMap={}, labels=[], bubbleEls=[];
+
+const tabsEl=document.getElementById('tabs');
+TABS.forEach((t,i)=>{
+  const b=document.createElement('button');b.className='tab'+(i===0?' active':'');b.textContent=t.emoji;
+  b.onclick=()=>selectTab(t);t._el=b;tabsEl.appendChild(b);
+});
+document.getElementById('play').onclick=togglePlay;
+document.getElementById('next').onclick=()=>{pause();go(idx+1)};
+document.getElementById('restart').onclick=()=>{build();go(0)};
+document.getElementById('speed').onchange=e=>speed=parseFloat(e.target.value);
+
+// ---- 管理付きタイマー（pauseで止め、playで"続きから"再開できる） ----
+let animTimers=[]; // {fn, fireAt, id, remaining}
+function T(fn,ms){
+  const rec={fn,fireAt:Date.now()+ms,id:null,remaining:ms};
+  rec.id=setTimeout(()=>{animTimers=animTimers.filter(x=>x!==rec);fn();},ms);
+  animTimers.push(rec);return rec;
+}
+function clearAnims(){animTimers.forEach(r=>clearTimeout(r.id));animTimers=[];}
+// pause: 残り時間を保存して止める（消さない）
+function freezeAnims(){
+  const now=Date.now();
+  animTimers.forEach(r=>{clearTimeout(r.id);r.remaining=Math.max(0,r.fireAt-now);});
+}
+// play: 残り時間で再登録（フェーズの頭に戻さない）
+function thawAnims(){
+  const now=Date.now();
+  animTimers.forEach(r=>{
+    r.fireAt=now+r.remaining;
+    r.id=setTimeout(()=>{animTimers=animTimers.filter(x=>x!==r);r.fn();},r.remaining);
+  });
+}
+
+function colorOf(key){ if(!(key in colorMap)) colorMap[key]=PALETTE[Object.keys(colorMap).length%PALETTE.length]; return colorMap[key]; }
+function W(){return window.innerWidth} function H(){return window.innerHeight}
+
+function selectTab(t){TABS.forEach(x=>x._el.classList.toggle('active',x===t));cur=t;build();go(0);pause();}
+
+function clearArena(){
+  arena.innerHTML='';bots=[];labels=[];colorMap={};bubbleEls=[];
+  burst.classList.remove('show');crown.classList.remove('show');winnerName.classList.remove('show');
+  const vb=document.getElementById('vsbadge');if(vb)vb.classList.remove('show');
+}
+function makeBot(){
+  const el=document.createElement('div');el.className='bot';
+  el.innerHTML=`<div class="ring"></div><div class="body">🤖</div>`;
+  arena.appendChild(el);const b={el,key:null};bots.push(b);return b;
+}
+function place(b,x,y){b.el.style.left=(x-27)+'px';b.el.style.top=(y-27)+'px';}
+function setColor(b,key){b.key=key;b.el.style.setProperty('--c',colorOf(key));b.el.classList.add('colored');}
+
+function scatter(n){const pts=[];for(let i=0;i<n;i++)pts.push([W()*(0.16+0.68*Math.random()),H()*(0.30+0.40*Math.random())]);return pts;}
+function clusterCenters(keys){const c={};const n=keys.length;
+  // 端に寄せて陣営同士をしっかり離す（n=1は中央、n>=2は0.20〜0.80に均等配置）
+  keys.forEach((k,i)=>{const x = n===1 ? 0.5 : (0.20 + 0.60*(i/(n-1)));c[k]=[W()*x,H()*0.46];});return c;}
+// 塊として見せる：グリッド気味に詰める（2列〜3列）。陣営同士が重ならないよう半径を抑制
+function clusterPos(cx,cy,i,total){
+  if(total===1)return[cx,cy];
+  // 各行の個数を均等割りして、孤立した1個が出ないようにする
+  const COLS={2:2,3:3,4:2,5:3,6:3,7:4,8:4,9:3,10:5,11:4,12:4};
+  const cols=COLS[total]||Math.ceil(Math.sqrt(total));
+  const rows=Math.ceil(total/cols);
+  const gx=44, gy=46;
+  const col=i%cols, row=Math.floor(i/cols);
+  // その行に実際に何個並ぶか（最終行が欠ける場合に中央寄せする）
+  const inThisRow = Math.min(cols, total - row*cols);
+  const x=cx+(col-(inThisRow-1)/2)*gx;
+  const y=cy+(row-(rows-1)/2)*gy;
+  return[x,y];
+}
+
+function setFactionLabels(tl){
+  labels.forEach(l=>l.remove());labels=[];
+  const keys=tl.map(t=>t.key);const centers=clusterCenters(keys);
+  tl.forEach(t=>{
+    const[cx,cy]=centers[t.key];
+    const el=document.createElement('div');el.className='flabel';
+    el.style.left=cx+'px';el.style.top=(cy+80+t.count*4)+'px';
+    el.style.setProperty('--c',colorOf(t.key));
+    el.innerHTML=`<div class="nm" style="color:${colorOf(t.key)}">${t.key}</div><div class="ct">${t.count}</div>`;
+    arena.appendChild(el);labels.push(el);
+    T(()=>el.classList.add('show'),100);
+  });
+  return centers;
+}
+function hideLabels(){labels.forEach(l=>l.classList.remove('show'));}
+
+function build(){
+  clearArena();
+  if(cur.kind==='quiz')buildQuiz(cur.get());else if(cur.kind==='debate')buildDebate(cur.get());else buildOpinion(cur.get());
+  dotsEl.innerHTML='';steps.forEach(()=>{const d=document.createElement('div');d.className='dot';dotsEl.appendChild(d)});
+}
+
+function buildQuiz(d){
+  const solvers=d.round1.solvers;const ans=s=>s.answer;
+  colorMap[d.true_answer]=GOOD;
+  for(let i=0;i<solvers.length;i++)makeBot();
+  steps=[
+    {num:'PHASE 1',ttl:'12体が回答',run(){
+      hideLabels();crown.classList.remove('show');winnerName.classList.remove('show');burst.classList.remove('show');
+      const pts=scatter(solvers.length);
+      bots.forEach((b,i)=>{b.el.classList.remove('champ','flip');
+        T(()=>{place(b,pts[i][0],pts[i][1]);b.el.classList.add('pop');setColor(b,ans(solvers[i]));},i*90/speed);});
+    },hold:()=>solvers.length*90+900},
+
+    {num:'PHASE 2',ttl:'答えで割れる',run(){
+      const tally={};solvers.forEach(s=>tally[ans(s)]=(tally[ans(s)]||0)+1);
+      const order=Object.entries(tally).sort((a,b)=>b[1]-a[1]);
+      const centers=setFactionLabels(order.map(([k,c])=>({key:k,count:c})));
+      const cc={},tt={};order.forEach(([k,c])=>{cc[k]=0;tt[k]=c});
+      bots.forEach((b,i)=>{const k=ans(solvers[i]);const[cx,cy]=centers[k];
+        const p=clusterPos(cx,cy,cc[k]++,tt[k]);T(()=>place(b,p[0],p[1]),60+i*40/speed);});
+    },hold:()=>1800},
+
+    {num:'PHASE 3',ttl:'検証で寝返る',run(){
+      const correct=d.final.answer;
+      const wrong=bots.filter((b,i)=>ans(solvers[i])!==correct);
+      if(wrong.length===0){bots.forEach((b,i)=>T(()=>{b.el.classList.add('flip');T(()=>b.el.classList.remove('flip'),600)},i*60/speed));}
+      else{wrong.forEach((b,i)=>T(()=>{b.el.classList.add('shake');
+        T(()=>{b.el.classList.remove('shake');b.el.classList.add('flip');setColor(b,correct);},500/speed);},i*500/speed));}
+    },hold:()=>(bots.filter((b,i)=>ans(solvers[i])!==d.final.answer).length||bots.length)*500+1200},
+
+    {num:'PHASE 4',ttl:'正解に収束',run(){
+      hideLabels();const correct=d.final.answer;const c=colorOf(correct);
+      const cx=W()*0.5,cy=H()*0.50;
+      bots.forEach((b,i)=>T(()=>{setColor(b,correct);const p=clusterPos(cx,cy,i,bots.length);place(b,p[0],p[1]);},i*40/speed));
+      crown.style.setProperty('--c',c);winnerName.style.setProperty('--c',c);
+      winnerName.innerHTML=`<div class="w">${correct}</div><div class="tag">${cur.emoji} 検証で収束した答え</div>`;
+      burst.style.background=`radial-gradient(420px 420px at 50% 50%, ${c}33, transparent 70%)`;
+      T(()=>{burst.classList.add('show');crown.classList.add('show');winnerName.classList.add('show')},700/speed);
+    },hold:()=>2400},
+  ];
+}
+
+// ===== 吹き出しヘルパー =====
+function clearBubbles(){bubbleEls.forEach(b=>b.remove());bubbleEls=[];}
+function vsBadge(on){document.getElementById('vsbadge').classList.toggle('show',on);}
+// ロボの近くに吹き出しを出す
+function speak(bot, name, text, color, dir, dx, dy, isFlip){
+  const el=document.createElement('div');
+  el.className='bubble '+(dir||'down')+(isFlip?' flip':'');
+  el.style.setProperty('--c',color);
+  el.innerHTML=`<div class="nm">${name}</div>${text}<div class="tail"></div>`;
+  arena.appendChild(el);bubbleEls.push(el);
+  // 位置：ロボの座標から
+  const bx=parseFloat(bot.el.style.left)+27, by=parseFloat(bot.el.style.top)+27;
+  let x=bx+(dx||0), y=by+(dy||0);
+  // 画面外に出ないようクランプ
+  x=Math.max(10,Math.min(W()-310,x));
+  y=Math.max(110,Math.min(H()-120,y));
+  el.style.left=x+'px';el.style.top=y+'px';
+  requestAnimationFrame(()=>el.classList.add('show'));
+  bot.el.classList.add('talking');
+  return el;
+}
+
+const FCOLOR={'醤油':'#ffd23f','塩':'#3ddc97','ソース':'#ff5d8f'};
+
+function buildDebate(d){
+  const voters=d.voters;
+  // 派閥ごとの固定色
+  Object.keys(FCOLOR).forEach(k=>colorMap[k]=FCOLOR[k]);
+  for(let i=0;i<voters.length;i++)makeBot();
+  // 代表ロボのindex（各派の最初の人）
+  const repIdx={};voters.forEach((v,i)=>{if(!(v.faction in repIdx))repIdx[v.faction]=i;});
+
+  // 3陣営の定位置（左=醤油, 中=塩, 右=ソース） ※before分布で配置
+  function seatByFaction(useFaction){
+    const groups={};voters.forEach((v,i)=>{const f=useFaction(v,i);(groups[f]=groups[f]||[]).push(i);});
+    const order=['醤油','塩','ソース'].filter(f=>groups[f]&&groups[f].length);
+    const centers={};order.forEach((f,k)=>{centers[f]=[W()*(0.22+0.56*(order.length===1?0.5:k/(order.length-1))),H()*0.50];});
+    Object.entries(groups).forEach(([f,idxs])=>{
+      const[cx,cy]=centers[f];
+      idxs.forEach((bi,j)=>{const p=clusterPos(cx,cy,j,idxs.length);place(bots[bi],p[0],p[1]);});
+    });
+    return {centers,groups};
+  }
+
+  steps=[
+    // PHASE 1: 立論
+    {num:'PHASE 1',ttl:'3派が立論',run(){
+      clearBubbles();vsBadge(false);hideLabels();crown.classList.remove('show');winnerName.classList.remove('show');burst.classList.remove('show');
+      bots.forEach(b=>b.el.classList.remove('talking','champ'));
+      // before配置でロボを置き、色付け
+      const pts=scatter(voters.length);
+      bots.forEach((b,i)=>{b.el.classList.remove('flip');T(()=>{place(b,pts[i][0],pts[i][1]);b.el.classList.add('pop');setColor(b,voters[i].faction);},i*70/speed);});
+      // 全員が散らばり終わってから陣営に整列＆代表が立論（順序逆転で1体ズレるのを防ぐ）
+      const seatAt=(voters.length*70+500)/speed;
+      T(()=>{
+        const {centers}=seatByFaction((v)=>v.faction);
+        setFactionLabels(Object.entries(d.before).sort((a,b)=>b[1]-a[1]).map(([k,c])=>({key:k,count:c})));
+        d.opening.forEach((o,k)=>{
+          const bi=repIdx[o.faction];
+          T(()=>speak(bots[bi],`${o.faction}派・${o.persona}`,o.line,FCOLOR[o.faction],'up',-30,-150),600+k*1300/speed);
+        });
+      },seatAt);
+    },hold:()=>voters.length*70+500+600+3*1300+1600},
+
+    // PHASE 2: 論戦
+    {num:'PHASE 2',ttl:'論戦・反論の応酬',run(){
+      clearBubbles();hideLabels();vsBadge(true);
+      bots.forEach(b=>b.el.classList.remove('talking'));
+      seatByFaction((v)=>v.faction);
+      // debate の各ターンを順に吹き出し
+      d.debate.forEach((t,k)=>{
+        const bi=repIdx[t.from];
+        const dir = (t.from==='塩') ? 'up' : 'down';
+        const dx = t.from==='醤油' ? 40 : (t.from==='ソース' ? -260 : -110);
+        const dy = dir==='up' ? -150 : 70;
+        T(()=>{
+          // 前の話者の強調を消す
+          bots.forEach(b=>b.el.classList.remove('talking'));
+          clearBubbles();
+          speak(bots[bi],`${t.from}派 → ${t.to}派へ`,t.line,FCOLOR[t.from],dir,dx,dy);
+        }, k*2100/speed);
+      });
+    },hold:()=>d.debate.length*2100+800},
+
+    // PHASE 3: 寝返り
+    {num:'PHASE 3',ttl:'論戦を聞いて…心変わり',run(){
+      clearBubbles();vsBadge(false);
+      bots.forEach(b=>b.el.classList.remove('talking'));
+      seatByFaction((v)=>v.faction);
+      setFactionLabels(Object.entries(d.before).sort((a,b)=>b[1]-a[1]).map(([k,c])=>({key:k,count:c})));
+      // 寝返る人だけ順番に：吹き出し→色変化→新陣営へ移動
+      const changed=d.flips.map((f,i)=>({...f,bi:i})).filter(f=>f.changed&&f.new_faction!==f.from);
+      changed.forEach((f,k)=>{
+        const b=bots[f.bi];
+        T(()=>{
+          clearBubbles();
+          bots.forEach(x=>x.el.classList.remove('talking'));
+          b.el.classList.add('shake');
+          speak(b,`#${f.id} ${f.persona}`,f.line,FCOLOR[f.new_faction],'up',-30,-140,true);
+          T(()=>{
+            b.el.classList.remove('shake');b.el.classList.add('flip');
+            setColor(b,f.new_faction); // 寝返り＝色変化
+          },900/speed);
+        }, k*2600/speed);
+      });
+      // 全寝返り後に after 配置へ整列
+      T(()=>{
+        clearBubbles();hideLabels();
+        const afterFaction=(v,i)=>{const fl=d.flips[i];return fl&&fl.changed?fl.new_faction:v.faction;};
+        seatByFaction(afterFaction);
+        setFactionLabels(Object.entries(d.after).sort((a,b)=>b[1]-a[1]).map(([k,c])=>({key:k,count:c})));
+      }, changed.length*2600/speed+600);
+    },hold:()=>d.flips.filter(f=>f.changed&&f.new_faction!==f.from).length*2600+2200},
+
+    // PHASE 4: 着地
+    {num:'PHASE 4',ttl:'論戦の結末',run(){
+      clearBubbles();
+      const afterFaction=(v,i)=>{const fl=d.flips[i];return fl&&fl.changed?fl.new_faction:v.faction;};
+      const {centers}=seatByFaction(afterFaction);
+      setFactionLabels(Object.entries(d.after).sort((a,b)=>b[1]-a[1]).map(([k,c])=>({key:k,count:c})));
+      // 勝者を強調
+      const champ=d.champion;const c=FCOLOR[champ];
+      voters.forEach((v,i)=>{if(afterFaction(v,i)===champ)bots[i].el.classList.add('talking');});
+      crown.style.setProperty('--c',c);winnerName.style.setProperty('--c',c);
+      const tie=Object.values(d.after).filter(x=>x===Math.max(...Object.values(d.after))).length>1;
+      winnerName.innerHTML = tie
+        ? `<div class="w" style="color:#fff">${Object.entries(d.after).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+n).join('・')}</div><div class="tag">🍳 論戦で${d.changed_count}人が寝返り、三つ巴に</div>`
+        : `<div class="w">${champ}</div><div class="tag">🍳 論戦を制した派（${d.changed_count}人が寝返り）</div>`;
+      burst.style.background=`radial-gradient(440px 440px at 50% 50%, ${c}22, transparent 70%)`;
+      T(()=>{burst.classList.add('show');winnerName.classList.add('show');if(!tie)crown.classList.add('show');},700/speed);
+    },hold:()=>3000},
+  ];
+}
+
+function buildOpinion(d){
+  const voters=d.round1.voters;const fac=v=>v.faction;
+  for(let i=0;i<voters.length;i++)makeBot();
+  steps=[
+    {num:'PHASE 1',ttl:'推しを表明',run(){
+      hideLabels();crown.classList.remove('show');winnerName.classList.remove('show');burst.classList.remove('show');
+      const pts=scatter(voters.length);
+      bots.forEach((b,i)=>{b.el.classList.remove('champ','flip');
+        T(()=>{place(b,pts[i][0],pts[i][1]);b.el.classList.add('pop');setColor(b,fac(voters[i]));},i*90/speed);});
+    },hold:()=>voters.length*90+900},
+
+    {num:'PHASE 2',ttl:'派閥に割れる',run(){
+      const tally={};voters.forEach(v=>tally[fac(v)]=(tally[fac(v)]||0)+1);
+      const order=Object.entries(tally).sort((a,b)=>b[1]-a[1]);
+      const centers=setFactionLabels(order.map(([k,c])=>({key:k,count:c})));
+      const cc={},tt={};order.forEach(([k,c])=>{cc[k]=0;tt[k]=c});
+      bots.forEach((b,i)=>{const k=fac(voters[i]);const[cx,cy]=centers[k];
+        const p=clusterPos(cx,cy,cc[k]++,tt[k]);T(()=>place(b,p[0],p[1]),60+i*40/speed);});
+    },hold:()=>1800},
+
+    {num:'PHASE 3',ttl:'議論で寝返る',run(){
+      const champ=d.outcome.debate_champion;
+      const losers=bots.filter((b,i)=>fac(voters[i])!==champ);
+      losers.forEach((b,i)=>T(()=>{b.el.classList.add('shake');
+        T(()=>{b.el.classList.remove('shake');b.el.classList.add('flip');setColor(b,champ);},500/speed);},i*450/speed));
+    },hold:()=>bots.filter((b,i)=>fac(voters[i])!==d.outcome.debate_champion).length*450+1400},
+
+    {num:'PHASE 4',ttl:'王者に集約',run(){
+      hideLabels();const champ=d.outcome.debate_champion;const c=colorOf(champ);
+      const cx=W()*0.5,cy=H()*0.50;
+      bots.forEach((b,i)=>T(()=>{setColor(b,champ);const p=clusterPos(cx,cy,i,bots.length);place(b,p[0],p[1]);},i*40/speed));
+      crown.style.setProperty('--c',c);winnerName.style.setProperty('--c',c);
+      winnerName.innerHTML=`<div class="w">${champ}</div><div class="tag">🍳 議論を制した派</div>`;
+      burst.style.background=`radial-gradient(420px 420px at 50% 50%, ${c}33, transparent 70%)`;
+      T(()=>{burst.classList.add('show');crown.classList.add('show');winnerName.classList.add('show')},700/speed);
+    },hold:()=>2400},
+  ];
+}
+
+function go(i){
+  if(i<0)i=0;if(i>=steps.length){pause();return}
+  clearAnims();           // 前フェーズの残りアニメを止める
+  const vb=document.getElementById('vsbadge');if(vb)vb.classList.remove('show'); // VSは各フェーズが必要なら自分で出す
+  idx=i;const s=steps[idx];
+  pnum.textContent=s.num;pttl.classList.remove('show');pttl.textContent=s.ttl;
+  T(()=>pttl.classList.add('show'),60);
+  s.run();
+  [...dotsEl.children].forEach((d,di)=>d.classList.toggle('on',di<=idx));
+  if(playing)schedule();
+}
+// フェーズ送りも管理付きタイマー T() で登録（freeze/thawの対象になる）。目印 isAdvance を付ける
+function schedule(){const h=(steps[idx].hold()||1500);const r=T(()=>{if(playing)go(idx+1)},h);r.isAdvance=true;}
+function hasAdvance(){return animTimers.some(r=>r.isAdvance);}
+function togglePlay(){playing?pause():play();}
+// 再生：止めた"続きから"再開（フェーズの頭に戻さない）
+function play(){
+  document.getElementById('play').textContent='⏸';
+  // 最後まで終わっていて、止まっているアニメも無ければ頭から
+  if(idx>=steps.length-1 && animTimers.length===0){ playing=true;go(0);return; }
+  playing=true;
+  thawAnims();                 // 止めていた残り時間でアニメを続きから再開
+  if(!hasAdvance())schedule(); // フェーズ送りタイマーが無ければ作る（初回再生・手動移動後）
+}
+function pause(){
+  playing=false;
+  freezeAnims(); // 残り時間を保存して全停止（消さない＝続きから再開できる）
+  document.getElementById('play').textContent='▶';
+}
+
+window.addEventListener('resize',()=>{if(idx>=0){const i=idx;build();go(i)}});
+build();go(0);
+</script>
+</body>
+</html>
